@@ -1,0 +1,38 @@
+name: Generate diagnostic bundle
+
+on:
+  push:
+    branches:
+      - codex/diagnostic-runner-20260718
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7d100af5ec36f8f27a364877e4cbb4e52400b5ae
+
+      - name: Run required build
+        continue-on-error: true
+        run: python3 build.py
+
+      - name: Verify diagnostic bundle
+        if: always()
+        shell: bash
+        run: |
+          test -n "$(find diagnostic -maxdepth 1 -name 'build-*.logd' -print -quit)"
+          test -n "$(find diagnostic -maxdepth 1 -name 'build-*-metadata.json' -print -quit)"
+
+      - name: Upload diagnostic bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tent-diagnostic-7d100af5
+          path: |
+            diagnostic/build-*.logd
+            diagnostic/build-*-metadata.json
+          if-no-files-found: error
